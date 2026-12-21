@@ -18,14 +18,15 @@ client = OpenAI(
     max_retries=0,  # Retries are handled explicitly in _call_with_retry
 )
 
-MODEL = os.getenv("NVIDIA_MODEL", "meta/llama-3.2-11b-vision-instruct")
-FAST_MODEL = os.getenv("NVIDIA_FAST_MODEL", "meta/llama-3.2-11b-vision-instruct")
+MODEL = os.getenv("NVIDIA_MODEL", "nvidia/nemotron-3.5-super-vl-120b-a12b")
+FAST_MODEL = os.getenv("NVIDIA_FAST_MODEL", "nvidia/nemotron-3.5-lightning-30b-a3b")
 
 # Fallback chain: if primary model is overloaded or fails, try these in order
 MODEL_FALLBACKS = [
     MODEL,
     FAST_MODEL,
-    "nvidia/nemotron-3-super-120b-a12b",
+    "nvidia/nemotron-3.5-super-vl-120b-a12b",
+    "nvidia/nemotron-3.5-lightning-30b-a3b",
 ]
 # Deduplicate while preserving order
 MODEL_FALLBACKS = list(dict.fromkeys(MODEL_FALLBACKS))
@@ -140,6 +141,8 @@ def _call_with_retry(model: str, messages: list, temperature: float = 0.05,
                 )
                 if seed is not None:
                     kwargs["seed"] = seed
+                if "nemotron" in attempt_model.lower():
+                    kwargs["extra_body"] = {"chat_template_kwargs": {"enable_thinking": False}}
                 response = client.chat.completions.create(**kwargs)
                 choice = response.choices[0]
                 content = choice.message.content or ""

@@ -9,9 +9,9 @@ services:
       - key: PYTHON_VERSION
         value: 3.10.0
       - key: NVIDIA_MODEL
-        value: "meta/llama-3.2-11b-vision-instruct"
+        value: "nvidia/nemotron-3.5-super-vl-120b-a12b"
       - key: NVIDIA_FAST_MODEL
-        value: "meta/llama-3.2-11b-vision-instruct"
+        value: "nvidia/nemotron-3.5-lightning-30b-a3b"
       - key: DATABASE_URL
         value: "sqlite:///./talent_engine.db"
       # The NVIDIA_API_KEY is not included here for security.

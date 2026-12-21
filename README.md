@@ -57,8 +57,8 @@ Instead of static lists, the platform features a stunning Glassmorphic interface
 
 **AI Integration**
 *   **NVIDIA NIM Endpoints** (configurable via `NVIDIA_MODEL` and `NVIDIA_FAST_MODEL`): 
-    *   Default in code & `render.yaml`: `meta/llama-3.2-11b-vision-instruct`
-    *   Automatic fallback model: `nvidia/nemotron-3-super-120b-a12b`
+    *   Primary (`NVIDIA_MODEL`): `nvidia/nemotron-3.5-super-vl-120b-a12b`
+    *   Fast (`NVIDIA_FAST_MODEL` & fallback): `nvidia/nemotron-3.5-lightning-30b-a3b`
 
 ---
 
