@@ -7,7 +7,7 @@ from dotenv import load_dotenv, find_dotenv
 
 load_dotenv(find_dotenv())
 
-_API_KEY = os.getenv("NVIDIA_API_KEY")
+_API_KEY = (os.getenv("NVIDIA_API_KEY") or "").strip()
 if not _API_KEY:
     print("[ai_engine] WARNING: NVIDIA_API_KEY is not set. AI features will fail or use fallbacks.")
 
@@ -18,8 +18,8 @@ client = OpenAI(
     max_retries=0,  # Retries are handled explicitly in _call_with_retry
 )
 
-MODEL = os.getenv("NVIDIA_MODEL", "nvidia/nemotron-3.5-super-vl-120b-a12b")
-FAST_MODEL = os.getenv("NVIDIA_FAST_MODEL", "nvidia/nemotron-3.5-lightning-30b-a3b")
+MODEL = (os.getenv("NVIDIA_MODEL") or "nvidia/nemotron-3.5-super-vl-120b-a12b").strip()
+FAST_MODEL = (os.getenv("NVIDIA_FAST_MODEL") or "nvidia/nemotron-3.5-lightning-30b-a3b").strip()
 
 # Fallback chain: if primary model is overloaded or fails, try these in order
 MODEL_FALLBACKS = [

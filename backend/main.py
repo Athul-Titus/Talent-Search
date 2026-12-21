@@ -126,9 +126,12 @@ def health_ai():
         result["status"] = "ok"
         result["reply"] = reply.strip()[:40]
     except Exception as e:
+        import re
+        def _redact(text: str) -> str:
+            return re.sub(r"nvapi-[A-Za-z0-9_-]+", "nvapi-<REDACTED>", text)
         result["status"] = "error"
         result["error_type"] = type(e).__name__
-        result["error"] = str(e)[:300]
+        result["error"] = _redact(str(e))[:300]
         if e.__cause__:
-            result["cause"] = f"{type(e.__cause__).__name__}: {str(e.__cause__)[:200]}"
+            result["cause"] = f"{type(e.__cause__).__name__}: {_redact(str(e.__cause__))[:200]}"
     return result
