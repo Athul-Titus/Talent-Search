@@ -82,12 +82,15 @@ def _run_parse(candidate_id: int, file_bytes: bytes, file_name: str):
         db.commit()
 
     except Exception as e:
-        print(f"[resumes] Parse failed for candidate {candidate_id} ({file_name}): {e}")
+        err_detail = f"{type(e).__name__}: {e}"
+        if e.__cause__:
+            err_detail += f" ({type(e.__cause__).__name__}: {e.__cause__})"
+        print(f"[resumes] Parse failed for candidate {candidate_id} ({file_name}): {err_detail}")
         try:
             candidate = db.query(Candidate).filter(Candidate.id == candidate_id).first()
             if candidate:
                 candidate.status = "failed"
-                candidate.error_message = str(e)[:500]
+                candidate.error_message = err_detail[:500]
                 db.commit()
         except Exception as db_err:
             print(f"[resumes] Failed to persist error state for candidate {candidate_id}: {db_err}")

@@ -22,12 +22,12 @@ Recruiters succumb to **Manual Fatigue** (averaging 6 seconds per resume), and c
 ### 1. Multi-Format Ingestion Portal
 A robust, error-proof dropzone built to handle the chaotic formatting of modern resumes without losing critical text structures.
 *   **Format Support**: Dynamically digests `PDF`, `DOCX`, and image buffers (`JPG/PNG`).
-*   **Intelligent OCR Parsing**: Utilizing `pdfplumber` and `Tesseract OCR`, text layouts (like dual-columns and sidebars) are sequentially read. It is then fed into an extremely lightweight 8-Billion parameter Llama-3.1 inference engine which structures chaotic text directly into a rigid JSON Object format.
+*   **Intelligent OCR Parsing**: Utilizing `pdfplumber` and `Tesseract OCR`, text layouts (like dual-columns and sidebars) are sequentially read. It is then fed into the fast `nvidia/nemotron-3.5-lightning-30b-a3b` inference engine which structures chaotic text directly into a rigid JSON Object format.
 *   **Validations**: High-performance Server-Sent Events (SSE) pipe real-time extraction progress updates straight to the UI (0–100%) and gracefully handle duplication protection.
 
 ### 2. Semantic Intent Mapper & Scorer 
 Cymonic moves completely beyond keywords, treating every applicant like a semantic conversation.
-*   **Hierarchy Mapping**: The scoring backend routes through NVIDIA's flagship **70-Billion Parameter (Llama 3.3)** AI model. It mathematically understands that "React" is a subset of "Frontend".
+*   **Hierarchy Mapping**: The scoring backend routes through NVIDIA's flagship **`nvidia/nemotron-3.5-super-vl-120b-a12b`** AI model. It mathematically understands that "React" is a subset of "Frontend".
 *   **Weighted Compatibility**: Evaluates the strict Job Description against the parsed JSON, producing a precise 0-100% "Match Score". Crucially, it structurally favors 5 years of explicitly detailed project experience over a fast-listed resume keyword string.
 *   **AI Justification**: Automatically generates a highly specific "2-Sentence Summary of Fit" so the recruiter understands *exactly* why the AI placed a candidate at the top of the leaderboard.
 
@@ -52,7 +52,7 @@ Instead of static lists, the platform features a stunning Glassmorphic interface
 **Backend Architecture**
 *   **Framework**: Python via `FastAPI` (Blistering Fast Async API).
 *   **Database**: Native `SQLite` via `SQLAlchemy` ORM (featuring `PRAGMA foreign_key` cascades for data cleanliness). 
-*   **Concurrency**: Dual `ThreadPoolExecutors` managing parallel Llama inferences so uploading and ranking operate simultaneously across maximum CPU threads.
+*   **Concurrency**: Dual `ThreadPoolExecutors` managing parallel NVIDIA NIM inferences so uploading and ranking operate simultaneously across maximum CPU threads.
 *   **Extraction Libraries**: `pdfplumber` + `Pytesseract` + `python-docx`.
 
 **AI Integration**
@@ -93,8 +93,8 @@ Create a `.env` file directly inside the `backend` folder:
 NVIDIA_API_KEY="your_nvidia_api_key_here"
 
 # (Optional overrides)
-NVIDIA_MODEL="meta/llama-3.3-70b-instruct"
-NVIDIA_FAST_MODEL="meta/llama-3.1-8b-instruct"
+NVIDIA_MODEL="nvidia/nemotron-3.5-super-vl-120b-a12b"
+NVIDIA_FAST_MODEL="nvidia/nemotron-3.5-lightning-30b-a3b"
 DATABASE_URL="sqlite:///./talent_engine.db"
 ```
 

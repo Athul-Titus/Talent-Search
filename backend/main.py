@@ -93,7 +93,7 @@ app.include_router(candidates.router)
 app.include_router(query.router)
 
 
-@app.get("/")
+@app.api_route("/", methods=["GET", "HEAD"])
 def root():
     return {"status": "ok", "app": "Smart Talent Selection Engine"}
 
@@ -101,3 +101,34 @@ def root():
 @app.get("/health")
 def health():
     return {"status": "healthy"}
+
+
+@app.get("/health/ai")
+def health_ai():
+    """Safe diagnostic endpoint to verify NVIDIA NIM configuration and connectivity."""
+    from services import ai_engine
+    api_key = ai_engine._API_KEY or ""
+    result = {
+        "key_configured": bool(api_key),
+        "key_starts_with_nvapi": api_key.startswith("nvapi-"),
+        "model": ai_engine.MODEL,
+        "fast_model": ai_engine.FAST_MODEL,
+        "fallbacks": ai_engine.MODEL_FALLBACKS,
+    }
+    try:
+        reply = ai_engine._call_with_retry(
+            model=ai_engine.FAST_MODEL,
+            messages=[{"role": "user", "content": "Reply with exactly: OK"}],
+            temperature=0.0,
+            max_tokens=32,
+            max_retries=1,
+        )
+        result["status"] = "ok"
+        result["reply"] = reply.strip()[:40]
+    except Exception as e:
+        result["status"] = "error"
+        result["error_type"] = type(e).__name__
+        result["error"] = str(e)[:300]
+        if e.__cause__:
+            result["cause"] = f"{type(e.__cause__).__name__}: {str(e.__cause__)[:200]}"
+    return result

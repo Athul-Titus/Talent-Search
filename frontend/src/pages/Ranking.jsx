@@ -285,7 +285,7 @@ export default function Ranking() {
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
               <div style={{ fontSize:'.75rem', fontWeight:700, color:'var(--text-muted)', textTransform:'uppercase', letterSpacing:.5, display: 'flex', alignItems: 'center' }}>
                 AI Scoring Weights
-                <InfoTip text="These weights control how the Llama-3.3 AI engine prioritizes different dimensions when scoring candidates. Switch presets to tune for Technical (skills-heavy), Managing (experience-heavy), or Internship (education-heavy) roles." position="bottom" />
+                <InfoTip text="These weights control how the NVIDIA Nemotron 3.5 AI engine prioritizes different dimensions when scoring candidates. Switch presets to tune for Technical (skills-heavy), Managing (experience-heavy), or Internship (education-heavy) roles." position="bottom" />
               </div>
               <select 
                 className="form-select btn-sm" 
@@ -358,7 +358,7 @@ export default function Ranking() {
                   </div>
                   <h3>AI Ranking in Progress…</h3>
                   <p>
-                    Our Llama-3.3 engine is reading each candidate's profile and scoring them semantically against your JD.
+                    Our NVIDIA Nemotron 3.5 engine is reading each candidate's profile and scoring them semantically against your JD.
                   </p>
                   <div className="empty-hint">⏱ This takes 30–60 seconds depending on the number of candidates.</div>
                 </>
