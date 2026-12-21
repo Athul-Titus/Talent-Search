@@ -38,8 +38,12 @@ def run_query(payload: QueryRequest, db: Session = Depends(get_db)):
         rank_query = rank_query.filter(RankingResult.job_role_id == payload.job_role_id)
     rankings = rank_query.all()
     
-    # Build lookup for fast joins
-    rank_map = {r.candidate_id: r for r in rankings}
+    # Build lookup for fast joins (keep the latest ranking result per candidate)
+    rank_map = {}
+    for r in rankings:
+        existing = rank_map.get(r.candidate_id)
+        if existing is None or (r.created_at and (existing.created_at is None or r.created_at > existing.created_at)):
+            rank_map[r.candidate_id] = r
 
     # Serialize compact candidate rows
     candidate_rows = []

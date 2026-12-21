@@ -16,13 +16,9 @@ active_rankings = set()
 
 
 def _score_all(job_role_id: int, jd_text: str, candidate_ids: list, weights: dict = None):
-    """Background thread: score each candidate and store results."""
+    """Background thread: score each candidate and atomically replace stored results."""
     db = SessionLocal()
     try:
-        # Clear previous ranking for this job role
-        db.query(RankingResult).filter(RankingResult.job_role_id == job_role_id).delete()
-        db.commit()
-
         scores = []
 
         def _score_single(cid):
@@ -52,8 +48,15 @@ def _score_all(job_role_id: int, jd_text: str, candidate_ids: list, weights: dic
                 if res:
                     scores.append(res)
 
+        if not scores:
+            print(f"Ranking aborted for job {job_role_id}: no candidates scored (preserving previous results).")
+            return
+
         # Sort by score descending
         scores.sort(key=lambda x: x[0], reverse=True)
+
+        # Atomically replace previous rankings only after new scores are ready
+        db.query(RankingResult).filter(RankingResult.job_role_id == job_role_id).delete()
 
         for rank, (overall, cid, result) in enumerate(scores, start=1):
             rr = RankingResult(
@@ -75,6 +78,7 @@ def _score_all(job_role_id: int, jd_text: str, candidate_ids: list, weights: dic
 
         db.commit()
     except Exception as e:
+        db.rollback()
         print(f"Ranking background error: {e}")
     finally:
         active_rankings.discard(job_role_id)

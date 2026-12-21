@@ -56,15 +56,15 @@ Instead of static lists, the platform features a stunning Glassmorphic interface
 *   **Extraction Libraries**: `pdfplumber` + `Pytesseract` + `python-docx`.
 
 **AI Integration**
-*   **NVIDIA NIM Endpoints**: 
-    *   `meta/llama-3.1-8b-instruct` (Highly Optimized for JSON structuring and low latency).
-    *   `meta/llama-3.3-70b-instruct` (Flagship model reserved securely for candidate scoring analysis and logical consistency checks).
+*   **NVIDIA NIM Endpoints** (configurable via `NVIDIA_MODEL` and `NVIDIA_FAST_MODEL`): 
+    *   Default in code & `render.yaml`: `meta/llama-3.2-11b-vision-instruct`
+    *   Automatic fallback model: `nvidia/nemotron-3-super-120b-a12b`
 
 ---
 
 ## 🚀 Setup & Installation Guide
 
-This application requires no major external servers to boot locally. It spins up an in-memory SQLite database automatically upon connection.
+This application requires no major external database servers to boot locally. It automatically initializes a local SQLite database file (`backend/talent_engine.db`) upon startup.
 
 ### Prerequisites
 *   **Node.js (v18+)**

@@ -143,14 +143,36 @@ export default function Upload() {
   useEffect(() => {
     jobsApi.list().then(data => {
       setJobs(data)
-      if (!selectedJob && data.length > 0) setSelectedJob(String(data[0].id))
+      if (!jobId && data.length > 0) setSelectedJob(String(data[0].id))
     })
-  }, [])
+  }, [jobId])
+
+  const loadCandidatesByRole = useCallback(async () => {
+    if (!selectedJob) return
+    try {
+      setCandidates(await resumesApi.listByJob(selectedJob))
+    } catch { /* silent */ }
+  }, [selectedJob])
+
+  const loadCandidatesByDate = useCallback(async () => {
+    try {
+      // If a job is selected, scope the date view to that role; otherwise show all
+      setDateGroups(await resumesApi.listByDate(selectedJob || null))
+    } catch { /* silent */ }
+  }, [selectedJob])
+
+  const loadData = useCallback(async () => {
+    if (groupBy === 'role') {
+      if (selectedJob) await loadCandidatesByRole()
+    } else {
+      await loadCandidatesByDate()
+    }
+  }, [groupBy, selectedJob, loadCandidatesByRole, loadCandidatesByDate])
 
   // ── Load data when job or groupBy changes ──────────────
   useEffect(() => {
     loadData()
-  }, [selectedJob, groupBy])
+  }, [loadData])
 
   // ── High-Performance SSE (Server-Sent Events) Live Updates ──
   useEffect(() => {
@@ -196,29 +218,7 @@ export default function Upload() {
     }
 
     return () => eventSource.close()
-  }, [selectedJob, groupBy])
-
-  async function loadData() {
-    if (groupBy === 'role') {
-      if (selectedJob) await loadCandidatesByRole()
-    } else {
-      await loadCandidatesByDate()
-    }
-  }
-
-  async function loadCandidatesByRole() {
-    if (!selectedJob) return
-    try {
-      setCandidates(await resumesApi.listByJob(selectedJob))
-    } catch { /* silent */ }
-  }
-
-  async function loadCandidatesByDate() {
-    try {
-      // If a job is selected, scope the date view to that role; otherwise show all
-      setDateGroups(await resumesApi.listByDate(selectedJob || null))
-    } catch { /* silent */ }
-  }
+  }, [selectedJob, groupBy, loadCandidatesByRole, toast])
 
   // ── Upload handler ─────────────────────────────────────
   async function handleFiles(files) {
@@ -250,7 +250,7 @@ export default function Upload() {
       if (groupBy === 'date') {
         loadData();
       }
-    } catch (e) {
+    } catch {
       toast.error('Failed to delete resume');
     }
   }

@@ -29,8 +29,9 @@ with engine.connect() as _conn:
         try:
             _conn.execute(text(f"ALTER TABLE candidates ADD COLUMN {_col} {_type}"))
             _conn.commit()
-        except Exception:
-            pass  # Column already exists — safe to ignore
+        except Exception as _mig_err:
+            if "duplicate column" not in str(_mig_err).lower():
+                print(f"[main] Migration warning for column '{_col}': {_mig_err}")
 
 
 app = FastAPI(

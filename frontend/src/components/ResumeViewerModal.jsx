@@ -34,7 +34,7 @@ function SectionHeader({ icon, title, count }) {
   )
 }
 
-function ExperienceCard({ exp, index }) {
+function ExperienceCard({ exp }) {
   const typeColors = {
     professional: { bg: 'rgba(16,185,129,0.08)', border: 'rgba(16,185,129,0.2)', color: '#34D399' },
     internship:   { bg: 'rgba(59,130,246,0.08)', border: 'rgba(59,130,246,0.2)', color: '#60A5FA' },

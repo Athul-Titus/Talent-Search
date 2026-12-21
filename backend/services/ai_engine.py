@@ -7,11 +7,15 @@ from dotenv import load_dotenv, find_dotenv
 
 load_dotenv(find_dotenv())
 
+_API_KEY = os.getenv("NVIDIA_API_KEY")
+if not _API_KEY:
+    print("[ai_engine] WARNING: NVIDIA_API_KEY is not set. AI features will fail or use fallbacks.")
+
 client = OpenAI(
     base_url="https://integrate.api.nvidia.com/v1",
-    api_key=os.getenv("NVIDIA_API_KEY"),
-    timeout=60.0,
-    max_retries=2,
+    api_key=_API_KEY or "missing-api-key",
+    timeout=25.0,
+    max_retries=0,  # Retries are handled explicitly in _call_with_retry
 )
 
 MODEL = os.getenv("NVIDIA_MODEL", "meta/llama-3.2-11b-vision-instruct")
@@ -121,7 +125,7 @@ def _clean_json(content: str) -> str:
 
 def _call_with_retry(model: str, messages: list, temperature: float = 0.05,
                      max_tokens: int = 1024, seed: int = None,
-                     max_retries: int = 3) -> str:
+                     max_retries: int = 2) -> str:
     """Call NVIDIA NIM with exponential backoff retry and model fallback on 503/empty/timeout."""
     models_to_try = [model] + [m for m in MODEL_FALLBACKS if m != model]
     last_error = None
@@ -354,26 +358,62 @@ def generate_interview_questions(parsed_profile: dict, jd_text: str) -> dict:
         profile=profile_str,
     )
 
-    raw = _call_with_retry(
-        model=MODEL,
-        messages=[{"role": "user", "content": prompt}],
-        temperature=0.3,
-        max_tokens=800,
-    )
-    data = _parse_json_safe(raw, context="generate_interview_questions")
+    try:
+        raw = _call_with_retry(
+            model=MODEL,
+            messages=[{"role": "user", "content": prompt}],
+            temperature=0.3,
+            max_tokens=800,
+        )
+        data = _parse_json_safe(raw, context="generate_interview_questions")
 
-    # Validate and cap at 3 questions
-    questions = data.get("questions") or []
-    questions = [
-        {
-            "question": str(q.get("question", "")).strip(),
-            "reason":   str(q.get("reason", "")).strip(),
-        }
-        for q in questions
-        if q.get("question")
-    ][:3]
+        # Validate and cap at 3 questions
+        questions = data.get("questions") or []
+        questions = [
+            {
+                "question": str(q.get("question", "")).strip(),
+                "reason":   str(q.get("reason", "")).strip(),
+            }
+            for q in questions
+            if q.get("question")
+        ][:3]
 
-    return {"questions": questions}
+        if questions:
+            return {"questions": questions}
+    except Exception as e:
+        print(f"[ai_engine] generate_interview_questions fallback: {e}")
+
+    # Grounded fallback so recruiters still get useful questions when AI is unreachable
+    skills = parsed_profile.get("skills") or []
+    projects = parsed_profile.get("projects") or []
+    experience = parsed_profile.get("experience") or []
+    fallback_questions = []
+
+    if skills:
+        top_skill = skills[0]
+        fallback_questions.append({
+            "question": f"Can you walk through a production problem where you applied {top_skill} and explain the trade-offs you made?",
+            "reason": "Verify core skill depth",
+        })
+    if projects and isinstance(projects[0], dict) and projects[0].get("name"):
+        proj_name = projects[0]["name"]
+        fallback_questions.append({
+            "question": f"On your project '{proj_name}', what was your specific technical ownership and what would you redesign today?",
+            "reason": "Probe project ownership",
+        })
+    elif experience and isinstance(experience[0], dict) and experience[0].get("title"):
+        role = experience[0]["title"]
+        company = experience[0].get("company") or "your previous role"
+        fallback_questions.append({
+            "question": f"As {role} at {company}, describe the hardest technical challenge you delivered against this JD's requirements.",
+            "reason": "Validate role experience",
+        })
+    fallback_questions.append({
+        "question": "Which requirement from this job description would have the steepest learning curve for you, and how would you ramp up?",
+        "reason": "Assess gap vs JD",
+    })
+
+    return {"questions": fallback_questions[:3]}
 
 
 # ── Workflow Email Drafter ────────────────────────────────────────────────────

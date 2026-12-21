@@ -18,7 +18,7 @@ export default function EmailDrafterModal({ candidateId, candidateName, candidat
         setEmailSubject(res.subject)
         setEmailBody(res.body)
         toast.success('AI Email draft generated successfully!')
-      } catch (err) {
+      } catch {
         toast.error('Failed to generate email draft.')
         setError('Failed to generate email. Make sure NVIDIA NIM API is running.')
       } finally {
@@ -26,7 +26,7 @@ export default function EmailDrafterModal({ candidateId, candidateName, candidat
       }
     }
     fetchEmail()
-  }, [candidateId, jdText, intent])
+  }, [candidateId, jdText, intent, toast])
 
   const handleCopy = () => {
     navigator.clipboard.writeText(`Subject: ${emailSubject}\n\n${emailBody}`)

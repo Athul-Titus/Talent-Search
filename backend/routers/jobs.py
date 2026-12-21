@@ -19,7 +19,7 @@ def build_job_response(job: JobRole) -> dict:
     # ── Credibility flags ─────────────────────────────────
     flagged_count = sum(
         1 for c in parsed_candidates
-        if c.flag_level in ("Medium Suspicion", "High Suspicion")
+        if c.flag_level in ("Moderate", "Medium Suspicion", "High Suspicion")
     )
 
     # ── Average match score across all ranked candidates ──

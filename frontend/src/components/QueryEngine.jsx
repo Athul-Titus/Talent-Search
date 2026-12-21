@@ -60,7 +60,7 @@ export default function QueryEngine() {
     try {
       const res = await queryApi.ask(q)
       setMessages(prev => [...prev, { role: 'ai', text: res.answer }])
-    } catch (e) {
+    } catch {
       setMessages(prev => [...prev, {
         role: 'ai',
         text: 'Sorry, I encountered an error fetching the data. Please try again.'

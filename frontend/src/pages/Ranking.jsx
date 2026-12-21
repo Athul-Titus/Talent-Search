@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from 'react'
+import { useState, useEffect, useRef, useCallback } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
 import { jobsApi, rankingApi } from '../api/client'
 import RankTable from '../components/RankTable'
@@ -23,55 +23,56 @@ export default function Ranking() {
   const [jdText, setJdText]         = useState('')
   const [results, setResults]       = useState([])
   const [loading, setLoading]       = useState(false)
-  const [polling, setPolling]       = useState(false)
   const [step, setStep]             = useState('')  // status message
   const [isBlindMode, setIsBlindMode] = useState(false)
   const [selectedPreset, setSelectedPreset] = useState('Default')
   const pollRef = useRef(null)
+  const timeoutRef = useRef(null)
   const fileInputRef = useRef(null)
+
+  const stopPolling = useCallback(() => {
+    if (pollRef.current) { clearInterval(pollRef.current); pollRef.current = null }
+    if (timeoutRef.current) { clearTimeout(timeoutRef.current); timeoutRef.current = null }
+  }, [])
 
   // Load jobs
   useEffect(() => {
     jobsApi.list().then(data => {
       setJobs(data)
-      if (!selectedJob && data.length > 0) setSelectedJob(String(data[0].id))
+      if (!jobId && data.length > 0) setSelectedJob(String(data[0].id))
     })
-  }, [])
+  }, [jobId])
 
   // Load existing results and JD when job changes
   useEffect(() => {
     if (!selectedJob) return
-    setResults([])
+    let active = true
 
     // 1. Auto-restore Job Description text
     const cachedJd = localStorage.getItem(`cymonic_jd_${selectedJob}`)
-    if (cachedJd) {
-      setJdText(cachedJd)
-    } else {
-      const jobObj = jobs.find(j => String(j.id) === String(selectedJob))
-      if (jobObj && jobObj.description) {
-        setJdText(jobObj.description)
-      } else {
-        setJdText('')
-      }
-    }
+    const jobObj = jobs.find(j => String(j.id) === String(selectedJob))
+    const initialJd = cachedJd || (jobObj && jobObj.description) || ''
 
     // 2. Fetch results and see if a ranking is already/still active in the background
     rankingApi.getResults(selectedJob)
       .then(data => {
+        if (!active) return
         setResults(data)
         if (!cachedJd && data.length > 0 && data[0].jd_text) {
           setJdText(data[0].jd_text)
+        } else {
+          setJdText(initialJd)
         }
         
         // Check for underlying background task
         rankingApi.getStatus(selectedJob).then(status => {
+          if (!active) return
           if (status && !status.is_complete) {
             // Re-mount the active polling state
-            setPolling(true)
             setLoading(true)
             setStep('AI is still scoring candidates… (resumed connection)')
             
+            stopPolling()
             pollRef.current = setInterval(async () => {
               try {
                 const s = await rankingApi.getStatus(selectedJob)
@@ -83,14 +84,18 @@ export default function Ranking() {
                   setLoading(false)
                   stopPolling()
                 }
-              } catch (e) { /* continue polling */ }
+              } catch { /* continue polling */ }
             }, 1000)
           }
         }).catch(() => {})
 
       })
-      .catch(() => {})
-  }, [selectedJob, jobs])
+      .catch(() => {
+        if (active) setJdText(initialJd)
+      })
+
+    return () => { active = false }
+  }, [selectedJob, jobs, stopPolling, toast])
 
   // Save the JD text when the user types it in
   useEffect(() => {
@@ -98,11 +103,6 @@ export default function Ranking() {
       localStorage.setItem(`cymonic_jd_${selectedJob}`, jdText)
     }
   }, [selectedJob, jdText])
-
-  function stopPolling() {
-    if (pollRef.current) { clearInterval(pollRef.current); pollRef.current = null }
-    setPolling(false)
-  }
 
   async function handleRank() {
     if (!selectedJob) { toast.warning('Select a job role first.'); return }
@@ -123,9 +123,8 @@ export default function Ranking() {
       }
       await rankingApi.trigger(parseInt(selectedJob), jdText, weights)
       setStep('AI is scoring candidates… (this may take 30–60 s)')
-      setPolling(true)
 
-      // Poll every 5 seconds until results arrive
+      // Poll until results arrive
       pollRef.current = setInterval(async () => {
         try {
           const status = await rankingApi.getStatus(selectedJob)
@@ -137,12 +136,12 @@ export default function Ranking() {
             setLoading(false)
             stopPolling()
           }
-        } catch (e) { /* continue polling */ }
-      }, 1000)
+        } catch { /* continue polling */ }
+      }, 1500)
 
-      // Safety timeout after 3 minutes
-      setTimeout(() => {
-        if (polling) {
+      // Safety timeout after 3 minutes (avoids stale closure over polling state)
+      timeoutRef.current = setTimeout(() => {
+        if (pollRef.current) {
           stopPolling()
           setLoading(false)
           setStep('Timed out — please try again or check backend logs.')
@@ -165,7 +164,7 @@ export default function Ranking() {
   }
 
   // Cleanup on unmount
-  useEffect(() => () => stopPolling(), [])
+  useEffect(() => () => stopPolling(), [stopPolling])
 
   const selectedJobObj = jobs.find(j => String(j.id) === String(selectedJob))
   const top5 = results.slice(0, 5)
@@ -201,7 +200,10 @@ export default function Ranking() {
         <select
           className="form-select"
           value={selectedJob}
-          onChange={e => setSelectedJob(e.target.value)}
+          onChange={e => {
+            setResults([])
+            setSelectedJob(e.target.value)
+          }}
           style={{ minWidth:280 }}
         >
           <option value="">Select a role…</option>

@@ -21,6 +21,11 @@ function RankBadge({ rank }) {
   return <div className={`rank-number ${cls}`}>{rank}</div>
 }
 
+function SortIcon({ k, sortKey, sortDir }) {
+  if (sortKey !== k) return <span style={{ opacity: .3 }}>↕</span>
+  return <span>{sortDir === 'asc' ? '↑' : '↓'}</span>
+}
+
 function rowStyle(workflowStatus) {
   switch (workflowStatus) {
     case 'shortlisted': return { background: 'rgba(0,200,83,0.04)',  borderLeft: '3px solid rgba(0,200,83,0.5)' }
@@ -93,7 +98,7 @@ export default function RankTable({ results: initialResults, jdText = '', isBlin
       setDeletedIds(prev => new Set([...prev, candidate_id]))
       // window dispatch handles it across components if any, but toast is also injected
       toast.success(`Candidate ${name} deleted`)
-    } catch (e) {
+    } catch {
       toast.error('Failed to delete candidate')
     }
   }
@@ -111,11 +116,6 @@ export default function RankTable({ results: initialResults, jdText = '', isBlin
       if (typeof va === 'string') { va = va.toLowerCase(); vb = vb.toLowerCase() }
       return sortDir === 'asc' ? (va > vb ? 1 : -1) : (va < vb ? 1 : -1)
     })
-
-  const SortIcon = ({ k }) => {
-    if (sortKey !== k) return <span style={{ opacity: .3 }}>↕</span>
-    return <span>{sortDir === 'asc' ? '↑' : '↓'}</span>
-  }
 
   return (
     <div>
@@ -147,20 +147,20 @@ export default function RankTable({ results: initialResults, jdText = '', isBlin
           <thead>
             <tr>
               <th onClick={() => toggleSort('rank')} style={{ width: 52 }}>
-                # <SortIcon k="rank" />
+                # <SortIcon k="rank" sortKey={sortKey} sortDir={sortDir} />
               </th>
               <th onClick={() => toggleSort('candidate_name')}>
-                Candidate <SortIcon k="candidate_name" />
+                Candidate <SortIcon k="candidate_name" sortKey={sortKey} sortDir={sortDir} />
               </th>
               <th onClick={() => toggleSort('overall_score')} style={{ width: 138 }}>
-                Score <SortIcon k="overall_score" />
+                Score <SortIcon k="overall_score" sortKey={sortKey} sortDir={sortDir} />
               </th>
               <th onClick={() => toggleSort('total_professional_years')} style={{ width: 68 }}>
-                Exp <SortIcon k="total_professional_years" />
+                Exp <SortIcon k="total_professional_years" sortKey={sortKey} sortDir={sortDir} />
               </th>
               <th style={{ width: 155 }}>Skills</th>
               <th onClick={() => toggleSort('credibility_score')} style={{ width: 108 }}>
-                Credibility <SortIcon k="credibility_score" />
+                Credibility <SortIcon k="credibility_score" sortKey={sortKey} sortDir={sortDir} />
               </th>
               <th>Actions &amp; 🎤 Interview</th>
             </tr>

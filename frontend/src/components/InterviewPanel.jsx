@@ -15,18 +15,15 @@ function copyToClipboard(questions) {
  * Opens immediately on mount and fetches questions right away.
  */
 export default function InterviewPanel({ candidateId, candidateName, jdText, onClose }) {
-  const [loading, setLoading]     = useState(true)
+  const hasJd = Boolean(jdText?.trim())
+  const [loading, setLoading]     = useState(hasJd)
   const [questions, setQuestions] = useState(null)
-  const [error, setError]         = useState('')
+  const [error, setError]         = useState(hasJd ? '' : 'No Job Description found. Paste a JD in the left panel first.')
   const toast = useToast()
 
   // Auto-fetch on mount
   useEffect(() => {
-    if (!jdText?.trim()) {
-      setError('No Job Description found. Paste a JD in the left panel first.')
-      setLoading(false)
-      return
-    }
+    if (!jdText?.trim()) return
     candidatesApi.generateQuestions(candidateId, jdText)
       .then(data => {
         setQuestions(data.questions || [])
@@ -39,7 +36,7 @@ export default function InterviewPanel({ candidateId, candidateName, jdText, onC
         toast.error(msg)
         setLoading(false)
       })
-  }, [])
+  }, [candidateId, jdText, toast])
 
   function handleCopy() {
     if (questions) {

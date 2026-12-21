@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useRef, useState } from 'react'
 import {
   Radar, RadarChart, PolarGrid, PolarAngleAxis, PolarRadiusAxis, ResponsiveContainer
 } from 'recharts'
@@ -10,7 +10,8 @@ export default function RadarCandidateChart({ result }) {
 
   // We are creating a 5-point radar: Experience, Tech Skills, Domain Fit, Education, Credibility
   // Using 100 as the benchmark
-  const credibilityScore = result.credibility_score ? (result.credibility_score * 100) : 100
+  // credibility_score from the backend is already on a 0-100 scale
+  const credibilityScore = result.credibility_score != null ? result.credibility_score : 100
 
   const data = [
     {

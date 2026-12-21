@@ -21,46 +21,6 @@ MAX_SIZE_MB = 20
 parse_executor = ThreadPoolExecutor(max_workers=4)
 
 
-def _background_parse(candidate_id: int):
-    """Run in background: extract text → AI parse → update DB."""
-    db = SessionLocal()
-    try:
-        candidate = db.query(Candidate).filter(Candidate.id == candidate_id).first()
-        if not candidate:
-            return
-
-        candidate.status = "parsing"
-        db.commit()
-
-        # Extract text from file
-        raw_text = parse_file(candidate._file_bytes, candidate.file_name)
-        candidate.raw_text = raw_text
-
-        # AI profile extraction
-        profile = parse_resume(raw_text)
-
-        candidate.parsed_profile = profile
-        candidate.name = profile.get("name") or candidate.name or "Unknown"
-        candidate.email = profile.get("email")
-        candidate.phone = profile.get("phone")
-        candidate.status = "parsed"
-        db.commit()
-
-    except Exception as e:
-        db = SessionLocal()
-        c = db.query(Candidate).filter(Candidate.id == candidate_id).first()
-        if c:
-            c.status = "failed"
-            c.error_message = str(e)[:500]
-            db.commit()
-    finally:
-        db.close()
-
-
-# Store file bytes temporarily (in-memory) keyed by candidate_id
-_pending_bytes: dict = {}
-
-
 def _run_parse(candidate_id: int, file_bytes: bytes, file_name: str):
     """Thread target: parse file → AI profile → credibility check → update DB."""
     db = SessionLocal()
@@ -122,14 +82,15 @@ def _run_parse(candidate_id: int, file_bytes: bytes, file_name: str):
         db.commit()
 
     except Exception as e:
+        print(f"[resumes] Parse failed for candidate {candidate_id} ({file_name}): {e}")
         try:
             candidate = db.query(Candidate).filter(Candidate.id == candidate_id).first()
             if candidate:
                 candidate.status = "failed"
                 candidate.error_message = str(e)[:500]
                 db.commit()
-        except Exception:
-            pass
+        except Exception as db_err:
+            print(f"[resumes] Failed to persist error state for candidate {candidate_id}: {db_err}")
     finally:
         db.close()
 

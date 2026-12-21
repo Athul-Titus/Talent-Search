@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from 'react'
+import { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { jobsApi } from '../api/client'
 import CreateJobModal from '../components/CreateJobModal'
@@ -16,18 +16,21 @@ function initials(name = '') {
 function useCountUp(target, duration = 1200) {
   const [value, setValue] = useState(0)
   useEffect(() => {
-    if (target == null || target === 0) { setValue(0); return }
+    let rafId
     const start = performance.now()
+    const safeTarget = target == null ? 0 : target
     const tick = (now) => {
+      if (safeTarget === 0) { setValue(0); return }
       const elapsed = now - start
       const progress = Math.min(elapsed / duration, 1)
       const ease = 1 - Math.pow(1 - progress, 3)
-      setValue(parseFloat((ease * target).toFixed(1)))
-      if (progress < 1) requestAnimationFrame(tick)
-      else setValue(target)
+      setValue(parseFloat((ease * safeTarget).toFixed(1)))
+      if (progress < 1) rafId = requestAnimationFrame(tick)
+      else setValue(safeTarget)
     }
-    requestAnimationFrame(tick)
-  }, [target])
+    rafId = requestAnimationFrame(tick)
+    return () => cancelAnimationFrame(rafId)
+  }, [target, duration])
   return value
 }
 
@@ -147,7 +150,7 @@ function JobCard({ job, onUpload, onRank, onEdit, onDelete }) {
               🏆 Top Talent
             </div>
             <div className="top-talent-row">
-              {job.top_candidates.map((t, i) => (
+              {job.top_candidates.map((t) => (
                 <div key={t.id} className="talent-mini">
                   <div className="avatar">{initials(t.name)}</div>
                   <div className="tname">{t.name}</div>
@@ -212,7 +215,7 @@ export default function Dashboard() {
       await jobsApi.delete(id)
       setJobs(jobs => jobs.filter(j => j.id !== id))
       window.dispatchEvent(new CustomEvent('cymonic-toast', { detail: { message: `Role "${title}" deleted`, type: 'success' } }))
-    } catch (e) {
+    } catch {
       window.dispatchEvent(new CustomEvent('cymonic-toast', { detail: { message: `Failed to delete role`, type: 'error' } }))
     }
   }

@@ -1,8 +1,9 @@
-import { createContext, useContext, useState, useCallback, useEffect } from 'react'
+import { createContext, useContext, useState, useCallback, useEffect, useMemo } from 'react'
 import './Toast.css'
 
 const ToastContext = createContext(null)
 
+// eslint-disable-next-line react-refresh/only-export-components
 export function useToast() {
   return useContext(ToastContext)
 }
@@ -35,12 +36,12 @@ export function ToastProvider({ children }) {
     return () => window.removeEventListener('cymonic-toast', handleGlobalToast)
   }, [addToast])
 
-  const toast = {
+  const toast = useMemo(() => ({
     success: (msg, duration) => addToast(msg, 'success', duration),
     error: (msg, duration) => addToast(msg, 'error', duration),
     info: (msg, duration) => addToast(msg, 'info', duration),
     warning: (msg, duration) => addToast(msg, 'warning', duration),
-  }
+  }), [addToast])
 
   return (
     <ToastContext.Provider value={toast}>

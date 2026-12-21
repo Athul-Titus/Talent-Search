@@ -1,7 +1,7 @@
 import React, { forwardRef } from 'react'
 import ScoreBar from './ScoreBar'
 
-const DossierTemplate = forwardRef(({ candidate, jdText }, ref) => {
+const DossierTemplate = forwardRef(({ candidate }, ref) => {
   return (
     <div 
       ref={ref}
