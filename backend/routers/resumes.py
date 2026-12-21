@@ -78,6 +78,18 @@ def _run_parse(candidate_id: int, file_bytes: bytes, file_name: str):
         candidate.stuffed_keywords   = cred["stuffed_keywords"]
         candidate.flag_reason        = cred["reason"]
 
+        # ⑥ Index candidate document for Hybrid RAG (non-fatal if embeddings unavailable)
+        try:
+            from services.rag_engine import build_candidate_document, _embed_texts
+            job = db.query(JobRole).filter(JobRole.id == candidate.job_role_id).first()
+            doc_text = build_candidate_document(candidate, job.title if job else "")
+            candidate.embedding_text = doc_text
+            vecs = _embed_texts([doc_text], input_type="passage")
+            if vecs and len(vecs) == 1:
+                candidate.embedding = vecs[0]
+        except Exception as emb_err:
+            print(f"[resumes] RAG indexing skipped for candidate {candidate_id}: {emb_err}")
+
         candidate.status = "parsed"
         db.commit()
 

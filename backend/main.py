@@ -23,6 +23,9 @@ _MIGRATION_COLUMNS = [
     ("workflow_status",    "VARCHAR(50) DEFAULT 'pending'"),
     ("status_updated_at",  "DATETIME"),
     ("status_note",        "TEXT"),
+    # RAG vector store
+    ("embedding",          "JSON"),
+    ("embedding_text",     "TEXT"),
 ]
 with engine.connect() as _conn:
     for _col, _type in _MIGRATION_COLUMNS:

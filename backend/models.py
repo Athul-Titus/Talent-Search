@@ -47,6 +47,9 @@ class Candidate(Base):
     workflow_status     = Column(String(50), default="pending")  # pending|shortlisted|on_hold|rejected
     status_updated_at   = Column(DateTime, nullable=True)
     status_note         = Column(Text, nullable=True)
+    # ── RAG Vector Store fields ───────────────────────────
+    embedding           = Column(JSON, nullable=True)
+    embedding_text      = Column(Text, nullable=True)
     created_at = Column(DateTime, default=datetime.utcnow)
 
     job_role = relationship("JobRole", back_populates="candidates")
